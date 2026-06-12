@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mini Survival Game</title>
+
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #111;
+      font-family: Arial, sans-serif;
+    }
+
+    canvas {
+      display: block;
+      background: #1e1e1e;
+    }
+
+    #ui {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      color: white;
+      font-size: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="ui">
+  Score: <span id="score">0</span>
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const scoreEl = document.getElementById("score");
+
+let score = 0;
+let gameOver = false;
+
+const keys = {};
+
+document.addEventListener("keydown", (e) => {
+  keys[e.key] = true;
+});
+
+document.addEventListener("keyup", (e) => {
+  keys[e.key] = false;
+});
+
+const player = {
+  x: canvas.width / 2,
+  y: canvas.height / 2,
+  size: 30,
+  speed: 5,
+  color: "lime"
+};
+
+const enemies = [];
+
+function spawnEnemy() {
+  const size = 30;
+
+  let x, y;
+
+  if (Math.random() < 0.5) {
+    x = Math.random() * canvas.width;
+    y = Math.random() < 0.5 ? -size : canvas.height + size;
+  } else {
+    x = Math.random() < 0.5 ? -size : canvas.width + size;
+    y = Math.random() * canvas.height;
+  }
+
+  enemies.push({
+    x,
+    y,
+    size,
+    speed: 2,
+    color: "red"
+  });
+}
+
+setInterval(spawnEnemy, 1000);
+
+function updatePlayer() {
+
+  if (keys["w"] || keys["ArrowUp"]) {
+    player.y -= player.speed;
+  }
+
+  if (keys["s"] || keys["ArrowDown"]) {
+    player.y += player.speed;
+  }
+
+  if (keys["a"] || keys["ArrowLeft"]) {
+    player.x -= player.speed;
+  }
+
+  if (keys["d"] || keys["ArrowRight"]) {
+    player.x += player.speed;
+  }
+
+  // Screen borders
+  if (player.x < 0) player.x = 0;
+  if (player.y < 0) player.y = 0;
+  if (player.x > canvas.width - player.size)
+    player.x = canvas.width - player.size;
+
+  if (player.y > canvas.height - player.size)
+    player.y = canvas.height - player.size;
+}
+
+function updateEnemies() {
+
+  enemies.forEach((enemy, index) => {
+
+    const dx = player.x - enemy.x;
+    const dy = player.y - enemy.y;
+
+    const distance = Math.sqrt(dx * dx + dy * dy);
+
+    enemy.x += (dx / distance) * enemy.speed;
+    enemy.y += (dy / distance) * enemy.speed;
+
+    // Collisions
+    if (
+      enemy.x < player.x + player.size &&
+      enemy.x + enemy.size > player.x &&
+      enemy.y < player.y + player.size &&
+      enemy.y + enemy.size > player.y
+    ) {
+      gameOver = true;
+    }
+
+    // Scores
+    if (distance < 50) {
+      score++;
+      scoreEl.textContent = score;
+    }
+  });
+}
+
+function drawPlayer() {
+  ctx.fillStyle = player.color;
+  ctx.fillRect(player.x, player.y, player.size, player.size);
+}
+
+function drawEnemies() {
+  enemies.forEach((enemy) => {
+    ctx.fillStyle = enemy.color;
+    ctx.fillRect(enemy.x, enemy.y, enemy.size, enemy.size);
+  });
+}
+
+function drawGameOver() {
+  ctx.fillStyle = "white";
+  ctx.font = "60px Arial";
+  ctx.fillText("GAME OVER", canvas.width / 2 - 180, canvas.height / 2);
+}
+
+function gameLoop() {
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (!gameOver) {
+    updatePlayer();
+    updateEnemies();
+
+    drawPlayer();
+    drawEnemies();
+
+    requestAnimationFrame(gameLoop);
+  } else {
+    drawGameOver();
+  }
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
